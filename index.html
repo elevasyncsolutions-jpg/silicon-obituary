@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Silicon Obituary — Hardware Eulogy Generator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --amber: #f0a500;
+  --amber-dim: #b07200;
+  --amber-glow: #f0a50033;
+  --bg: #0d1117;
+  --bg-card: #111820;
+  --bg-input: #0a0e14;
+  --border: #1e2a3a;
+  --text: #c8c8c8;
+  --text-dim: #666;
+  --red: #ff4444;
+  --green: #44ff44;
+}
+
+body {
+  background: var(--bg);
+  color: var(--amber);
+  font-family: 'Share Tech Mono', 'VT323', 'Courier New', monospace;
+  line-height: 1.6;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(240, 165, 0, 0.015) 2px,
+    rgba(240, 165, 0, 0.015) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.4) 100%);
+  pointer-events: none;
+  z-index: 9998;
+}
+
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  position: relative;
+  z-index: 1;
+}
+
+header {
+  text-align: center;
+  padding: 40px 0 30px;
+  border-bottom: 1px solid var(--amber-dim);
+  margin-bottom: 30px;
+}
+
+header h1 {
+  font-size: 2.2em;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  text-shadow: 0 0 20px var(--amber-glow), 0 0 40px var(--amber-glow);
+}
+
+header .subtitle {
+  color: var(--text-dim);
+  font-size: 0.9em;
+  margin-top: 8px;
+  letter-spacing: 2px;
+}
+
+header .rustchain-badge {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 4px 14px;
+  border: 1px solid var(--amber-dim);
+  border-radius: 2px;
+  font-size: 0.75em;
+  color: var(--amber-dim);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.card h2 {
+  font-size: 1.1em;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  color: var(--amber);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.8em;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--amber);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.95em;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color: var(--amber);
+  box-shadow: 0 0 8px var(--amber-glow);
+}
+
+.form-group textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.form-group select {
+  cursor: pointer;
+}
+
+.form-group select option {
+  background: var(--bg);
+  color: var(--amber);
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+}
+
+.form-row .form-group {
+  flex: 1;
+}
+
+.btn {
+  display: inline-block;
+  padding: 12px 32px;
+  border: 1px solid var(--amber);
+  background: transparent;
+  color: var(--amber);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 1em;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-radius: 2px;
+}
+
+.btn:hover {
+  background: var(--amber);
+  color: var(--bg);
+  box-shadow: 0 0 20px var(--amber-glow);
+}
+
+.btn-block {
+  display: block;
+  width: 100%;
+}
+
+.btn-group {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.btn-group .btn { flex: 1; }
+
+.btn-secondary {
+  border-color: var(--text-dim);
+  color: var(--text-dim);
+}
+
+.btn-secondary:hover {
+  background: var(--text-dim);
+  color: var(--bg);
+  box-shadow: none;
+}
+
+.btn-danger {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.btn-danger:hover {
+  background: var(--red);
+  color: var(--bg);
+}
+
+/* Eulogy View */
+.eulogy-view { display: none; }
+
+.eulogy-paper {
+  background: var(--bg-card);
+  border: 2px solid var(--amber-dim);
+  padding: 40px;
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.eulogy-paper::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--amber), transparent);
+}
+
+.eulogy-header {
+  text-align: center;
+  margin-bottom: 30px;
+  padding-bottom: 20px;
+  border-bottom: 1px dashed var(--amber-dim);
+}
+
+.eulogy-header .epitaph-icon {
+  font-size: 3em;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.eulogy-header h2 {
+  font-size: 2em;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  text-shadow: 0 0 15px var(--amber-glow);
+  margin-bottom: 5px;
+}
+
+.eulogy-header .lifespan {
+  color: var(--text-dim);
+  font-size: 0.9em;
+  letter-spacing: 2px;
+}
+
+.eulogy-header .lifespan span {
+  color: var(--amber);
+  font-size: 1.2em;
+}
+
+.eulogy-section {
+  margin-bottom: 24px;
+}
+
+.eulogy-section h3 {
+  font-size: 0.85em;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--amber-dim);
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.eulogy-section .spec-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 20px;
+}
+
+.eulogy-section .spec-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(240,165,0,0.05);
+}
+
+.eulogy-section .spec-item .label {
+  color: var(--text-dim);
+  font-size: 0.8em;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.eulogy-section .spec-item .value {
+  color: var(--amber);
+  font-size: 0.9em;
+}
+
+.eulogy-poem {
+  padding: 20px;
+  background: rgba(240,165,0,0.03);
+  border-left: 3px solid var(--amber-dim);
+  margin: 16px 0;
+  font-style: italic;
+  white-space: pre-line;
+  line-height: 1.8;
+  color: var(--amber);
+}
+
+.eulogy-poem.tone-honorific { border-left-color: #ffd700; }
+.eulogy-poem.tone-humorous { border-left-color: #44ff44; }
+.eulogy-poem.tone-technical { border-left-color: #4488ff; }
+
+.eulogy-footer {
+  text-align: center;
+  padding: 20px 0 0;
+  margin-top: 20px;
+  border-top: 1px dashed var(--amber-dim);
+}
+
+.eulogy-footer .rip-text {
+  font-size: 1.4em;
+  letter-spacing: 8px;
+  text-transform: uppercase;
+  text-shadow: 0 0 15px var(--amber-glow);
+  margin-bottom: 10px;
+}
+
+.eulogy-footer .chain-badge {
+  display: inline-block;
+  padding: 6px 18px;
+  border: 1px solid var(--amber-dim);
+  color: var(--amber-dim);
+  font-size: 0.7em;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.hidden { display: none; }
+
+.tone-selector {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tone-btn {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-dim);
+  cursor: pointer;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75em;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  border-radius: 2px;
+}
+
+.tone-btn.active {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: rgba(240,165,0,0.08);
+  box-shadow: 0 0 8px var(--amber-glow);
+}
+
+.tone-btn[data-tone="honorific"].active { border-color: #ffd700; color: #ffd700; }
+.tone-btn[data-tone="humorous"].active { border-color: #44ff44; color: #44ff44; }
+.tone-btn[data-tone="technical"].active { border-color: #4488ff; color: #4488ff; }
+
+/* Blinking cursor effect */
+.blink { animation: blink 1s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--bg-card);
+  border: 1px solid var(--amber);
+  color: var(--amber);
+  padding: 12px 24px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.85em;
+  letter-spacing: 1px;
+  z-index: 10000;
+  opacity: 0;
+  transition: all 0.3s;
+  pointer-events: none;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--amber-dim); }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .container { padding: 12px; }
+  header h1 { font-size: 1.4em; letter-spacing: 2px; }
+  .form-row { flex-direction: column; gap: 0; }
+  .eulogy-section .spec-grid { grid-template-columns: 1fr; }
+  .eulogy-paper { padding: 20px; }
+  .btn-group { flex-direction: column; }
+  .tone-selector { flex-direction: column; }
+  header { padding: 24px 0 20px; }
+  .eulogy-header h2 { font-size: 1.4em; }
+}
+
+/* Print */
+@media print {
+  body::before, body::after, .btn-group, .form-view, header .subtitle, header .rustchain-badge { display: none; }
+  .eulogy-view { display: block !important; }
+  .card { border: 1px solid #333; }
+  .eulogy-paper { border: 2px solid #333; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>❖ Silicon Obituary ❖</h1>
+    <div class="subtitle">Hardware Eulogy Generator for Retired Miners</div>
+    <div class="rustchain-badge">⚡ RustChain Bounties</div>
+  </header>
+
+  <!-- Form View -->
+  <div id="formView" class="form-view">
+    <div class="card">
+      <h2>▸ Deceased Hardware Specs</h2>
+      <p style="color:var(--text-dim);font-size:0.8em;margin-bottom:16px;letter-spacing:1px;">
+        Enter the details of your fallen mining rig. A eulogy will be generated in its honor.
+      </p>
+
+      <div class="form-group">
+        <label>Hardware Name</label>
+        <input type="text" id="hwName" placeholder="e.g. HashBanger 3000, Rigor Mortis #7" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>CPU / Architecture</label>
+          <input type="text" id="hwCpu" placeholder="e.g. Intel Core i9-13900K / x86_64" />
+        </div>
+        <div class="form-group">
+          <label>GPU / Hashrate</label>
+          <input type="text" id="hwGpu" placeholder="e.g. 4× RTX 4090 / 2.4 GH/s" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Year Started</label>
+          <input type="text" id="hwYearStart" placeholder="e.g. 2021" />
+        </div>
+        <div class="form-group">
+          <label>Year Retired</label>
+          <input type="text" id="hwYearEnd" placeholder="e.g. 2025" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Total RTC Mined</label>
+        <input type="text" id="hwRtc" placeholder="e.g. 215.5 RTC" />
+      </div>
+
+      <div class="form-group">
+        <label>Favorite Memory</label>
+        <textarea id="hwMemory" placeholder="e.g. That one epoch where we found 3 blocks in a row during the Testnet-42 phase..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Reason for Retirement</label>
+        <textarea id="hwReason" placeholder="e.g. Hashrate no longer profitable, ASICs took over, silicon degradation..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Eulogy Tone</label>
+        <div class="tone-selector" id="toneSelector">
+          <button class="tone-btn active" data-tone="honorific" onclick="selectTone('honorific')">★ Honorific</button>
+          <button class="tone-btn" data-tone="humorous" onclick="selectTone('humorous')">☺ Humorous</button>
+          <button class="tone-btn" data-tone="technical" onclick="selectTone('technical')">⚙ Technical</button>
+        </div>
+      </div>
+
+      <button class="btn btn-block" onclick="generateEulogy()">⏎ Generate Eulogy</button>
+    </div>
+
+    <div class="card" style="text-align:center;border-color:transparent;">
+      <p style="color:var(--text-dim);font-size:0.75em;letter-spacing:1px;">
+        ✦ All data stays in your browser ✦<br>
+        Share via URL or download as text
+      </p>
+    </div>
+  </div>
+
+  <!-- Eulogy View -->
+  <div id="eulogyView" class="eulogy-view">
+    <div class="eulogy-paper" id="eulogyPaper">
+      <div class="eulogy-header">
+        <span class="epitaph-icon">⚱</span>
+        <h2 id="eulogyName">RIG NAME</h2>
+        <div class="lifespan">
+          <span id="eulogyLifespan">2021 — 2025</span>
+        </div>
+      </div>
+
+      <div class="eulogy-section">
+        <h3>❖ In Memoriam</h3>
+        <p id="eulogyMemoriam" style="color:var(--text);font-size:0.9em;line-height:1.8;"></p>
+      </div>
+
+      <div class="eulogy-section">
+        <h3>❖ Specifications</h3>
+        <div class="spec-grid">
+          <div class="spec-item"><span class="label">CPU / Arch</span><span class="value" id="eulogyCpu"></span></div>
+          <div class="spec-item"><span class="label">GPU / Hashrate</span><span class="value" id="eulogyGpu"></span></div>
+        </div>
+      </div>
+
+      <div class="eulogy-section">
+        <h3>❖ Mining History</h3>
+        <div class="spec-grid">
+          <div class="spec-item"><span class="label">Total RTC Mined</span><span class="value" id="eulogyRtc"></span></div>
+          <div class="spec-item"><span class="label">Epochs Served</span><span class="value" id="eulogyEpochs"></span></div>
+        </div>
+      </div>
+
+      <div class="eulogy-section">
+        <h3>❖ Favorite Memory</h3>
+        <p id="eulogyMemory" style="color:var(--text);font-size:0.9em;line-height:1.8;font-style:italic;"></p>
+      </div>
+
+      <div class="eulogy-section">
+        <h3>❖ Final Words</h3>
+        <div class="eulogy-poem" id="eulogyPoem">Poem text...</div>
+      </div>
+
+      <div class="eulogy-footer">
+        <div class="rip-text">R.I.P.</div>
+        <div class="chain-badge">✦ RustChain Bounties ✦</div>
+        <p style="color:var(--text-dim);font-size:0.7em;margin-top:12px;letter-spacing:1px;">
+          Your hashrate will be remembered across all epochs.
+        </p>
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-secondary" onclick="copyAsText()">📋 Copy as Text</button>
+      <button class="btn btn-secondary" onclick="downloadImage()">🖼 Download as Image</button>
+      <button class="btn" onclick="backToForm()">← New Eulogy</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Tone selection
+let currentTone = 'honorific';
+
+function selectTone(tone) {
+  currentTone = tone;
+  document.querySelectorAll('.tone-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tone === tone);
+  });
+}
+
+// Poem generator
+const poems = {
+  honorific: [
+    (name, years, rtc, memory) => `Farewell, noble ${name}.
+
+For ${years} years you hummed and whirred,
+A faithful servant, never stirred.
+Through countless epochs, block by block,
+You carved your name in RustChain's rock.
+
+${rtc} coins you brought to light,
+Mining through the darkest night.
+${memory || 'Your circuits warm, your fans a song'} —
+The network's debt to you is strong.
+
+Now silicon sleeps, the hashes cease,
+Your final proof-of-work is peace.
+The chain remembers what you gave —
+A legacy beyond the grave.
+
+Rest, dear miner. Your work is done.
+The epoch ends, the race is won.`
+  ],
+  humorous: [
+    (name, years, rtc, memory) => `So long, ${name}, and thanks for all the hash!
+
+For ${years} years you ran hot and loud,
+The noisiest thing in the crowd.
+You pulled ${rtc} from the chain —
+Not bad for a rig that ran on caffeine and pain.
+
+The neighbors cursed your constant drone,
+Now finally — blessed silence. And alone.
+${memory || 'That time you crashed and we all cried'} —
+We laughed, we swore, we nearly fried.
+
+You've earned your rest, you glorious beast.
+Go join that great mining pool in the East.
+Where difficulty is always low,
+And blocks are found with every blow.`
+  ],
+  technical: [
+    (name, years, rtc, memory) => `SYSTEM LOG: Final Entry — ${name}
+
+OPERATIONAL LIFESPAN: ${years} years
+TOTAL OUTPUT: ${rtc} RTC
+HASHING ALGORITHM: Retired
+THERMAL STATE: Ambient
+
+The ${name} has exceeded its operational half-life.
+Silicon fatigue detected across ${years} years of continuous proof-of-work.
+Gate oxide breakdown, electromigration, thermal cycling —
+All contributing factors to eventual non-operational status.
+
+${rtc} confirmed blocks added to RustChain ledger.
+Hashrate contribution: significant.
+Network security enhancement: material.
+
+${memory || 'Archive note: consistent performance within expected parameters.'}
+
+RECOMMENDATION: Decommission with honors.
+EPITAPH: Hash rate permanently zero. Network impact indelible.
+
+STATUS: 0xDEAD — but not forgotten.
+FINAL CHECKSUM: HONOR.INTEGRITY.CONSENSUS.✓`
+  ]
+};
+
+function generatePoem(name, years, rtc, memory, tone) {
+  const generators = poems[tone] || poems.honorific;
+  return generators[0](name, years, rtc, memory);
+}
+
+function generateEpochs(years) {
+  const matched = years.match(/(\d{4})/);
+  if (!matched) return 'multiple epochs';
+  const start = parseInt(matched[1]);
+  const end = parseInt(years.match(/(\d{4})/g)?.[1] || new Date().getFullYear());
+  const diff = end - start + 1;
+  if (isNaN(diff) || diff < 1) return 'many';
+  const epochs = diff * 365 * 24; // rough estimate of hourly epochs
+  return `${epochs.toLocaleString()} epochs (${diff} years)`;
+}
+
+function generateMemoriam(name, cpu, gpu, years, reason) {
+  const reasons = reason || 'silicon fatigue after years of faithful service';
+  return `It is with heavy circuits that we mark the passing of ${name}, a ${cpu || 'unknown architecture'} mining rig${gpu ? ' with ' + gpu : ''} that served the RustChain network from ${years}. After ${reasons}, this noble machine has powered down for the final time. Its hashrate may be zero, but its contribution to the chain is immutable.`;
+}
+
+function buildShareUrl() {
+  const params = new URLSearchParams();
+  for (const id of ['hwName','hwCpu','hwGpu','hwYearStart','hwYearEnd','hwRtc','hwMemory','hwReason']) {
+    const el = document.getElementById(id);
+    if (el && el.value) params.set(id, el.value);
+  }
+  params.set('tone', currentTone);
+  return window.location.origin + window.location.pathname + '#' + params.toString();
+}
+
+function generateEulogy() {
+  const name = document.getElementById('hwName').value.trim() || 'Anonymous Rig';
+  const cpu = document.getElementById('hwCpu').value.trim();
+  const gpu = document.getElementById('hwGpu').value.trim();
+  const yearStart = document.getElementById('hwYearStart').value.trim() || '???';
+  const yearEnd = document.getElementById('hwYearEnd').value.trim() || '???';
+  const rtc = document.getElementById('hwRtc').value.trim() || '0 RTC';
+  const memory = document.getElementById('hwMemory').value.trim();
+  const reason = document.getElementById('hwReason').value.trim();
+
+  const years = `${yearStart} — ${yearEnd}`;
+
+  document.getElementById('eulogyName').textContent = name;
+  document.getElementById('eulogyLifespan').textContent = years;
+  document.getElementById('eulogyMemoriam').textContent = generateMemoriam(name, cpu, gpu, years, reason);
+  document.getElementById('eulogyCpu').textContent = cpu || 'Unknown';
+  document.getElementById('eulogyGpu').textContent = gpu || 'None';
+  document.getElementById('eulogyRtc').textContent = rtc;
+  document.getElementById('eulogyEpochs').textContent = generateEpochs(years);
+  document.getElementById('eulogyMemory').textContent = memory || 'No memories recorded — the rig served in silence and dignity.';
+
+  const poem = generatePoem(name, years, rtc, memory, currentTone);
+  const poemEl = document.getElementById('eulogyPoem');
+  poemEl.textContent = poem;
+  poemEl.className = 'eulogy-poem tone-' + currentTone;
+
+  document.getElementById('formView').style.display = 'none';
+  document.getElementById('eulogyView').style.display = 'block';
+
+  // Update URL
+  if (history.pushState) {
+    history.pushState(null, '', buildShareUrl());
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function backToForm() {
+  document.getElementById('formView').style.display = 'block';
+  document.getElementById('eulogyView').style.display = 'none';
+  if (history.pushState) {
+    history.pushState(null, '', window.location.pathname);
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = '✦ ' + msg + ' ✦';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function copyAsText() {
+  const paper = document.getElementById('eulogyPaper');
+  const text = paper.textContent || paper.innerText;
+  navigator.clipboard.writeText(text.trim()).then(() => {
+    showToast('Copied to clipboard');
+  }).catch(() => {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text.trim();
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Copied to clipboard');
+  });
+}
+
+function downloadImage() {
+  // Use html2canvas if available, otherwise fallback to text download
+  if (typeof html2canvas !== 'undefined') {
+    const paper = document.getElementById('eulogyPaper');
+    html2canvas(paper, {
+      backgroundColor: '#111820',
+      scale: 2,
+      logging: false
+    }).then(canvas => {
+      const link = document.createElement('a');
+      link.download = 'silicon-obituary.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Image saved');
+    }).catch(() => {
+      fallbackDownloadText();
+    });
+  } else {
+    fallbackDownloadText();
+  }
+}
+
+function fallbackDownloadText() {
+  const paper = document.getElementById('eulogyPaper');
+  const text = paper.textContent || paper.innerText;
+  const blob = new Blob([text.trim()], { type: 'text/plain' });
+  const link = document.createElement('a');
+  link.download = 'silicon-obituary.txt';
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  URL.revokeObjectURL(link.href);
+  showToast('Text file saved');
+}
+
+// Load from URL hash
+function loadFromHash() {
+  const hash = window.location.hash.replace(/^#/, '');
+  if (!hash) return;
+  try {
+    const params = new URLSearchParams(hash);
+    for (const [key, val] of params) {
+      const el = document.getElementById(key);
+      if (el) el.value = val;
+    }
+    if (params.has('tone')) {
+      selectTone(params.get('tone'));
+    }
+    // Check if we have enough to generate
+    if (params.has('hwName') || params.has('hwYearStart')) {
+      generateEulogy();
+    }
+  } catch (e) {
+    // invalid hash, ignore
+  }
+}
+
+// Load html2canvas dynamically for image download
+(function loadHtml2Canvas() {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+  s.onerror = () => {
+    // Fallback already handled in downloadImage
+  };
+  document.head.appendChild(s);
+})();
+
+// Initialize
+window.addEventListener('DOMContentLoaded', loadFromHash);
+window.addEventListener('hashchange', loadFromHash);
+</script>
+</body>
+</html>
